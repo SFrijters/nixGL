@@ -66,7 +66,7 @@
           overlays.default =
             final: _:
             let
-              isIntelX86Platform = final.system == "x86_64-linux";
+              isIntelX86Platform = final.stdenv.hostPlatform.system == "x86_64-linux";
             in
             {
               nixgl = import ./default.nix {
