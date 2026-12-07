@@ -17,7 +17,7 @@
   stdenv,
   writeTextFile,
   shellcheck,
-  pcre,
+  pcre2,
   runCommand,
   runCommandLocal,
   linuxPackages,
@@ -34,7 +34,9 @@
   driversi686Linux,
   zlib,
   libdrm,
-  xorg,
+  libx11,
+  libxcb,
+  libxshmfence,
   wayland,
   gcc,
   zstd,
@@ -53,7 +55,7 @@ let
         ${shellcheck}/bin/shellcheck "$out/bin/${name}"
 
         # Check that all the files listed in the output binary exists
-        for i in $(${pcre}/bin/pcregrep  -o0 '/nix/store/.*?/[^ ":]+' $out/bin/${name})
+        for i in $(${lib.getExe' pcre2 "pcre2grep"} -o0 '/nix/store/.*?/[^ ":]+' $out/bin/${name})
         do
           ls $i > /dev/null || (echo "File $i, referenced in $out/bin/${name} does not exists."; exit -1)
         done
@@ -114,7 +116,6 @@ let
 
         nvidiaLibsOnly = nvidiaDrivers.override {
           libsOnly = true;
-          kernel = null;
         };
 
         nixGLNvidiaBumblebee = writeExecutable {
@@ -158,11 +159,11 @@ let
               ${lib.optionalString enable32bits "NVIDIA_JSON32=(${nvidiaLibsOnly.lib32}/share/glvnd/egl_vendor.d/*nvidia.json)"}
 
               ${
-                ''export __EGL_VENDOR_LIBRARY_FILENAMES=''${NVIDIA_JSON[*]}${lib.optionalString enable32bits '':''${NVIDIA_JSON32[*]}''}"''${__EGL_VENDOR_LIBRARY_FILENAMES:+:$__EGL_VENDOR_LIBRARY_FILENAMES}"''
+                ''export __EGL_VENDOR_LIBRARY_FILENAMES=''${NVIDIA_JSON[*]}${lib.optionalString enable32bits ":\${NVIDIA_JSON32[*]}"}"''${__EGL_VENDOR_LIBRARY_FILENAMES:+:$__EGL_VENDOR_LIBRARY_FILENAMES}"''
               }
 
                 ${lib.optionalString (api == "Vulkan")
-                  ''export VK_ICD_FILENAMES=${nvidiaLibsOnly}/share/vulkan/icd.d/nvidia_icd.x86_64.json${lib.optionalString enable32bits ":${nvidiaLibsOnly.lib32}/share/vulkan/icd.d/nvidia_icd.i686.json"}"''${VK_ICD_FILENAMES:+:$VK_ICD_FILENAMES}"''
+                  ''export VK_ICD_FILENAMES=${nvidiaLibsOnly}/share/vulkan/icd.d/nvidia_icd.json${lib.optionalString enable32bits ":${nvidiaLibsOnly.lib32}/share/vulkan/icd.d/nvidia_icd.json"}"''${VK_ICD_FILENAMES:+:$VK_ICD_FILENAMES}"''
                 }
                 export LD_LIBRARY_PATH=${
                   lib.makeLibraryPath (
@@ -224,9 +225,9 @@ let
             lib.makeLibraryPath [
               zlib
               libdrm
-              xorg.libX11
-              xorg.libxcb
-              xorg.libxshmfence
+              libx11
+              libxcb
+              libxshmfence
               wayland
               gcc.cc
             ]

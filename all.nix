@@ -4,15 +4,16 @@ let
       allowUnfree = true;
     };
   };
+  inherit (pkgs.lib) recurseIntoAttrs;
 
-  pure565 = pkgs.recurseIntoAttrs (
+  pure565 = recurseIntoAttrs (
     pkgs.callPackage ./nixGL.nix {
       nvidiaVersion = "565.77";
       nvidiaHash = "sha256-CnqnQsRrzzTXZpgkAtF7PbH9s7wbiTRNcM0SPByzFHw=";
     }
   );
 
-  pure550 = pkgs.recurseIntoAttrs (
+  pure550 = recurseIntoAttrs (
     pkgs.callPackage ./nixGL.nix {
       nvidiaVersion = "550.135";
       nvidiaHash = "sha256-ESBH9WRABWkOdiFBpVtCIZXKa5DvQCSke61MnoGHiKk=";
